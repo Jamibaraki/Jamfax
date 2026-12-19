@@ -93,10 +93,19 @@ Copy and edit it with your own WSL path and distro name.
 Once the proxy is running, you can usually stop it with ctrl+c  
 See misc/example-jamfax-node-launcher.bat  
 
+### API
+
+The Node service exposes:  
+
+- `GET /weather` — current conditions + 3-day forecast  
+- `GET /matches` — upcoming fixtures (cached until the next kickoff when possible)  
+
+See [`openapi.yaml`](openapi.yaml) for a machine-readable description (OpenAPI 3).  
+
 
 ### Future Improvements
 
-Caching Data  
+Imrpoved Caching Data  
 More Services  
 Alternate frontend css
 
