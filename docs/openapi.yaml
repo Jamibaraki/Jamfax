@@ -1,0 +1,192 @@
+openapi: 3.0.3
+info:
+  title: Jamfax API
+  description: |
+    Small backend for the Jamfax dashboard. Proxies weather and football
+    data so API keys stay on the server. Matches responses may be served
+    from a local file cache until the earliest scheduled match starts.
+  version: 0.1.0
+
+servers:
+  - url: http://localhost:3000
+    description: Local Node server
+
+paths:
+  /weather:
+    get:
+      summary: Current weather and 3-day forecast
+      description: |
+        Returns forecast data from WeatherAPI for the location configured
+        on the server (`node/config.js`). No query parameters; location
+        and API key are server-side only.
+      operationId: getWeather
+      responses:
+        "200":
+          description: WeatherAPI forecast payload (passthrough)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WeatherResponse"
+              example:
+                location:
+                  name: Yokohama
+                current:
+                  temp_c: 18.0
+                  feelslike_c: 17.2
+                  wind_mph: 6.0
+                  condition:
+                    text: Partly cloudy
+                    icon: "//cdn.weatherapi.com/weather/64x64/day/116.png"
+                forecast:
+                  forecastday:
+                    - date: "2026-12-20"
+                      day:
+                        avgtemp_c: 17.5
+                        maxtemp_c: 21.0
+                        mintemp_c: 14.0
+                        condition:
+                          text: Sunny
+                          icon: "//cdn.weatherapi.com/weather/64x64/day/113.png"
+        "500":
+          description: Upstream or server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /matches:
+    get:
+      summary: Upcoming scheduled matches
+      description: |
+        Returns upcoming fixtures for the team ID configured on the server.
+        Uses a JSON file cache when still valid (until the earliest match
+        `utcDate`). On upstream failure, may return a stale cache if one exists.
+      operationId: getMatches
+      responses:
+        "200":
+          description: Football-data.org matches payload (passthrough or cache)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MatchesResponse"
+              example:
+                matches:
+                  - id: 123456
+                    utcDate: "2026-12-21T15:00:00Z"
+                    status: SCHEDULED
+                    competition:
+                      name: Premier League
+                    homeTeam:
+                      name: Example FC
+                      crest: "https://example.com/crest.svg"
+                    awayTeam:
+                      name: Other United
+                      crest: "https://example.com/crest2.svg"
+        "500":
+          description: Could not load matches (no usable cache)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Could not load matches
+
+components:
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    WeatherResponse:
+      type: object
+      description: Subset of fields used by the Jamfax frontend
+      properties:
+        location:
+          type: object
+          properties:
+            name:
+              type: string
+        current:
+          type: object
+          properties:
+            temp_c:
+              type: number
+            feelslike_c:
+              type: number
+            wind_mph:
+              type: number
+            condition:
+              type: object
+              properties:
+                text:
+                  type: string
+                icon:
+                  type: string
+                  description: May be protocol-relative (//cdn...)
+        forecast:
+          type: object
+          properties:
+            forecastday:
+              type: array
+              items:
+                type: object
+                properties:
+                  date:
+                    type: string
+                    format: date
+                  day:
+                    type: object
+                    properties:
+                      avgtemp_c:
+                        type: number
+                      maxtemp_c:
+                        type: number
+                      mintemp_c:
+                        type: number
+                      condition:
+                        type: object
+                        properties:
+                          text:
+                            type: string
+                          icon:
+                            type: string
+
+    MatchesResponse:
+      type: object
+      description: Subset of fields used by the Jamfax frontend
+      properties:
+        matches:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+              utcDate:
+                type: string
+                format: date-time
+              status:
+                type: string
+                example: SCHEDULED
+              competition:
+                type: object
+                properties:
+                  name:
+                    type: string
+              homeTeam:
+                $ref: "#/components/schemas/Team"
+              awayTeam:
+                $ref: "#/components/schemas/Team"
+
+    Team:
+      type: object
+      properties:
+        name:
+          type: string
+        crest:
+          type: string
+          format: uri
