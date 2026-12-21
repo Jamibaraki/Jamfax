@@ -8,3 +8,7 @@ apiinfo.txt
 
 # system specific node launcher file
 misc/jamfax-node-launcher.bat
+
+#cache file
+node/stocks-cache.json
+node/matches-cache.json

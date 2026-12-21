@@ -22,6 +22,73 @@ const team = config.team;
 const endpoint="teams/"+team+"/matches?status=SCHEDULED&limit=5";
 const app = express();
 
+
+//stocks call
+const STOCKS_CACHE_FILE = path.join(__dirname, "stocks-cache.json");
+const STOCKS_CACHE_MS = 6 * 60 * 60 * 1000; // 6 hours
+
+function readStocksCache() {
+  try {
+    if (!fs.existsSync(STOCKS_CACHE_FILE)) return null;
+    return JSON.parse(fs.readFileSync(STOCKS_CACHE_FILE, "utf8"));
+  } catch (err) {
+    console.error("Could not read stocks cache:", err.message);
+    return null;
+  }
+}
+
+function writeStocksCache(payload) {
+  try {
+    fs.writeFileSync(STOCKS_CACHE_FILE, JSON.stringify(payload, null, 2), "utf8");
+  } catch (err) {
+    console.error("Could not write stocks cache:", err.message);
+  }
+}
+
+function isStocksCacheValid(cache) {
+  if (!cache || !cache.savedAt || !Array.isArray(cache.stocks)) return false;
+  const age = Date.now() - new Date(cache.savedAt).getTime();
+  return age < STOCKS_CACHE_MS;
+}
+
+async function fetchFinnhubQuote(symbol, apiKey) {
+  const url =
+    "https://finnhub.io/api/v1/quote?" +
+    new URLSearchParams({ symbol, token: apiKey });
+
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`Finnhub HTTP ${response.status} for ${symbol}`);
+  }
+
+  const data = await response.json();
+
+  // Free tier / unknown symbol often returns all zeros
+  if (data.c == null || (data.c === 0 && data.pc === 0 && !data.t)) {
+    throw new Error(`No quote data for ${symbol}`);
+  }
+
+  return {
+    symbol,
+    price: data.c,
+    change: data.d,
+    changePercent: data.dp,
+    high: data.h,
+    low: data.l,
+    open: data.o,
+    previousClose: data.pc,
+    timestamp: data.t ? new Date(data.t * 1000).toISOString() : null
+  };
+}
+
+
+
+
+
+
+
+
+
 function readMatchesCache() {
   try {
     if (!fs.existsSync(MATCHES_CACHE_FILE)) return null;
@@ -119,6 +186,73 @@ app.get("/matches", async (req, res) => {
     res.status(500).json({ error: "Could not load matches" });
   }
 });
+
+
+app.get("/stocks", async (req, res) => {
+  try {
+    const cache = readStocksCache();
+
+    if (isStocksCacheValid(cache)) {
+      console.log("Serving stocks from cache");
+      return res.json({
+        updatedAt: cache.savedAt,
+        cached: true,
+        stocks: cache.stocks
+      });
+    }
+
+    const symbols = (config.stocks || []).slice(0, 5);
+    if (!symbols.length) {
+      return res.status(400).json({ error: "No stocks configured" });
+    }
+    if (!config.finnhub_key) {
+      return res.status(500).json({ error: "Finnhub key not configured" });
+    }
+
+    console.log("Fetching fresh stocks from Finnhub");
+    const stocks = [];
+
+    for (const symbol of symbols) {
+      try {
+        const quote = await fetchFinnhubQuote(symbol, config.finnhub_key);
+        stocks.push(quote);
+      } catch (err) {
+        console.error(`Skip ${symbol}:`, err.message);
+        stocks.push({ symbol, error: err.message, price: null });
+      }
+    }
+
+    if (!stocks.some((s) => s.price != null)) {
+      throw new Error("No stock quotes returned");
+    }
+
+    const savedAt = new Date().toISOString();
+    writeStocksCache({ savedAt, stocks });
+
+    res.json({ updatedAt: savedAt, cached: false, stocks });
+  } catch (err) {
+    console.error("Stocks error:", err.message);
+
+    const cache = readStocksCache();
+    if (cache?.stocks) {
+      console.log("Serving stale stocks cache after error");
+      return res.json({
+        updatedAt: cache.savedAt,
+        cached: true,
+        stale: true,
+        stocks: cache.stocks
+      });
+    }
+
+    res.status(500).json({ error: "Could not load stocks" });
+  }
+});
+
+
+
+
+
+
 
 app.listen(3000, () => {
   console.log("Proxy running on http://localhost:3000");
