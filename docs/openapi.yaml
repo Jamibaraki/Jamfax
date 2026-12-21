@@ -2,10 +2,10 @@ openapi: 3.0.3
 info:
   title: Jamfax API
   description: |
-    Small backend for the Jamfax dashboard. Proxies weather and football
+    Small backend for the Jamfax dashboard. Proxies weather, football and stock
     data so API keys stay on the server. Matches responses may be served
     from a local file cache until the earliest scheduled match starts.
-  version: 0.1.0
+  version: 0.2.0
 
 servers:
   - url: http://localhost:3000
@@ -90,6 +90,47 @@ paths:
                 $ref: "#/components/schemas/Error"
               example:
                 error: Could not load matches
+
+   /stocks:
+    get:
+      summary: Stock watchlist quotes
+      description: |
+        Returns quotes for symbols configured on the server (`node/config.js`).
+        Responses may be served from a local file cache for up to 6 hours.
+        Data is provided via Finnhub; API key stays server-side.
+      operationId: getStocks
+      responses:
+        "200":
+          description: Watchlist quotes (live or cached)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StocksResponse"
+              example:
+                updatedAt: "2026-12-21T13:21:18.867Z"
+                cached: false
+                stocks:
+                  - symbol: NVDA
+                    price: 141.22
+                    change: 3.45
+                    changePercent: 2.5042
+                    high: 141.715
+                    low: 134.57
+                    open: 137.685
+                    previousClose: 137.77
+                    timestamp: "2026-12-18T21:00:00.000Z"
+        "400":
+          description: No symbols configured
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Could not load stocks
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 
 components:
   schemas:
@@ -190,3 +231,55 @@ components:
         crest:
           type: string
           format: uri
+
+
+    StocksResponse:
+      type: object
+      properties:
+        updatedAt:
+          type: string
+          format: date-time
+        cached:
+          type: boolean
+        stale:
+          type: boolean
+          description: Present when a stale cache was returned after an upstream error
+        stocks:
+          type: array
+          items:
+            $ref: "#/components/schemas/StockQuote"
+
+    StockQuote:
+      type: object
+      properties:
+        symbol:
+          type: string
+        price:
+          type: number
+          nullable: true
+        change:
+          type: number
+          nullable: true
+        changePercent:
+          type: number
+          nullable: true
+        high:
+          type: number
+          nullable: true
+        low:
+          type: number
+          nullable: true
+        open:
+          type: number
+          nullable: true
+        previousClose:
+          type: number
+          nullable: true
+        timestamp:
+          type: string
+          format: date-time
+          nullable: true
+        error:
+          type: string
+          description: Set when a single symbol failed but others may have succeeded
+
