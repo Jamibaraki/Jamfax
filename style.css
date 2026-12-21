@@ -214,3 +214,66 @@
   color: #94a3b8;
   grid-column: 3;
 }
+
+
+.stocks-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.stock-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto auto;
+  column-gap: 0.75rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid #334155;
+}
+
+.stock-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.stock-symbol {
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.stock-price {
+  font-size: 1.15rem;
+  font-weight: 600;
+  text-align: right;
+}
+
+.stock-change {
+  grid-column: 1 / -1;
+  font-size: 0.85rem;
+}
+
+.stock-change.up {
+  color: #4ade80;
+}
+
+.stock-change.down {
+  color: #f87171;
+}
+
+.stock-change.flat {
+  color: #94a3b8;
+}
+
+.stock-error .stock-meta {
+  grid-column: 1 / -1;
+  font-size: 0.8rem;
+  color: #f87171;
+}
+
+.stock-footer {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #334155;
+  font-size: 0.75rem;
+  color: #64748b;
+}

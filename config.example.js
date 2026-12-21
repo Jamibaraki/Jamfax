@@ -10,4 +10,5 @@ const CONFIG = {
   // 1=active 0=disabled
   LOAD_WEATHER: "1",
   LOAD_SPORTS: "1",
+  LOAD_STOCKS: "1",
 };

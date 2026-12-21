@@ -1,5 +1,6 @@
 const sports_url="http://localhost:3000/matches";
-const weather_node="http://localhost:3000/weather";
+const weather_url="http://localhost:3000/weather";
+const stocks_url="http://localhost:3000/stocks";
 
 class WeatherDataObject {
   temperature;
@@ -22,6 +23,19 @@ class MatchDataObject {
   status;
 }
 
+class StockDataObject {
+  symbol;
+  price;
+  change;
+  changePercent;
+  high;
+  low;
+  open;
+  previousClose;
+  timestamp;
+  error; // optional, if a symbol failed
+}
+
 if( CONFIG.DEV_MODE == 1 ){
   document.getElementById("target").style.visibility="visible";
 } else {
@@ -38,6 +52,12 @@ if( CONFIG.LOAD_SPORTS == 1 ){
   loadSports();
 } else {
   document.getElementById("sports-card").innerHTML=`sports disabled`;
+}
+
+if (CONFIG.LOAD_STOCKS == 1) {
+  loadStocks();
+} else {
+  document.getElementById("stocks-card").innerHTML = `stocks disabled`;
 }
 
 function loadSports(){
@@ -137,7 +157,7 @@ function renderSports(matches){
 
 function loadWeather(){
 
-  fetch(weather_node)
+  fetch(weather_url)
 .then(response => {
   if (!response.ok) {
     throw new Error('Network response was not ok');
@@ -230,5 +250,96 @@ function renderWeather(weather) {
         ${forecastRows}
       </div>
     </div>
+  `;
+}
+
+
+
+function loadStocks() {
+  fetch(stocks_url)
+    .then((response) => {
+      if (!response.ok) {
+        throw new Error("Network response was not ok");
+      }
+      return response.json();
+    })
+    .then((data) => {
+      const stocks = (data.stocks || []).map((s) => {
+        const stock = new StockDataObject();
+        stock.symbol = s.symbol;
+        stock.price = s.price;
+        stock.change = s.change;
+        stock.changePercent = s.changePercent;
+        stock.high = s.high;
+        stock.low = s.low;
+        stock.open = s.open;
+        stock.previousClose = s.previousClose;
+        stock.timestamp = s.timestamp;
+        stock.error = s.error;
+        return stock;
+      });
+
+      renderStocks(stocks, data.updatedAt, data.cached);
+    })
+    .catch((error) => {
+      console.error("Error:", error);
+      document.getElementById("stocks-card").innerHTML =
+        `<div class="status error">Could not load stocks</div>`;
+    });
+}
+
+function renderStocks(stocks, updatedAt, cached) {
+  const card = document.getElementById("stocks-card");
+
+  if (!stocks.length) {
+    card.innerHTML = `<div class="status">No stock data</div>`;
+    return;
+  }
+
+  const rows = stocks
+    .map((s) => {
+      if (s.price == null) {
+        return `
+          <div class="stock-row stock-error">
+            <div class="stock-symbol">${s.symbol}</div>
+            <div class="stock-meta">${s.error || "Unavailable"}</div>
+          </div>
+        `;
+      }
+
+      const pct = s.changePercent;
+      const up = pct > 0;
+      const down = pct < 0;
+      const cls = up ? "up" : down ? "down" : "flat";
+      const sign = up ? "+" : "";
+
+      return `
+        <div class="stock-row">
+          <div class="stock-symbol">${s.symbol}</div>
+          <div class="stock-price">${Number(s.price).toFixed(2)}</div>
+          <div class="stock-change ${cls}">
+            ${sign}${Number(s.change).toFixed(2)}
+            (${sign}${Number(pct).toFixed(2)}%)
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+
+  let footer = "";
+  if (updatedAt) {
+    const when = new Date(updatedAt).toLocaleString(undefined, {
+      dateStyle: "medium",
+      timeStyle: "short"
+    });
+    footer = `<div class="stock-footer">Updated ${when}${cached ? " · cached" : ""}</div>`;
+  }
+
+  card.innerHTML = `
+    <div class="card-title">Watchlist</div>
+    <div class="stocks-list">
+      ${rows}
+    </div>
+    ${footer}
   `;
 }
