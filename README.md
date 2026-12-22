@@ -25,17 +25,20 @@ Sign up and get API keys from your required services.
 Currently works with:  
 weatherapi.com  
 football-data.org  
+finnhub.io  
 
 Rename **config.example.js** to **config.js**  
 Replace the values in **config.js**:  
 
 Optionally set these values to 1 or 0 depending on what you want to see.  
+Dev mode is used for development and should generally be left at "0".  
 1 = visible, 0 = invisible  
-DEV_MODE: "0", //test output  
+DEV_MODE: "0",  
 LOAD_WEATHER: "1",  
 LOAD_SPORTS: "1",  
+LOAD_STOCKS: "1",  
 
-### Setting up Sports and Weather Data via Node  
+### Setting up Stock, Sports and Weather Data via Node  
 
 You'll need to install Node which you can read about here: https://www.w3schools.com/nodejs/nodejs_get_started.asp  
 
@@ -49,13 +52,17 @@ In the Node folder:
 Rename **config.example.js** to **config.js**  
 Replace the values in **config.js**:  
 
-config.team = YOUR_TEAM_ID_HERE; You'll need to get the ID for the team you're interested in from the football-data.org website. A few examples are listed below.   
-config.token = YOUR_FOOTBALL_API_TOKEN_HERE;  
-config.weather_api_key = your weather API key.  
+config.team = YOUR_TEAM_ID; You'll need to get the ID for the team you're interested in from the football-data.org website. A few examples are listed below.   
+config.token = YOUR_FOOTBALL_API_TOKEN;  
+
+config.weather_api_key = YOUR_WEATHER_API_KEY;  
 config.weather_location = your latitude and longitude, eg "35.5098,139.6145" if you're at Yokohama Ramen Museum.  
 
+config.finnhub_key = "YOUR_FINNHUB_KEY";
+config.stocks = ["NVDA", "SONY", "NTDOY"]; Up to five stock keys listed as shown. Must be available on the Finnhub tier you're using.
 
-A few popular team name IDs:  
+
+Here are a few popular team name IDs from the sports API:  
 
 * Arsenal: 57  
 * Liverpool: 64  
@@ -99,6 +106,7 @@ The Node service exposes:
 
 - `GET /weather` — current conditions + 3-day forecast  
 - `GET /matches` — upcoming fixtures (cached until the next kickoff when possible)  
+- `GET /stocks` – watchlist quotes (cached up to 6 hours)
 
 See [`openapi.yaml`](openapi.yaml) for a machine-readable description (OpenAPI 3).  
 
@@ -107,8 +115,9 @@ See [`openapi.yaml`](openapi.yaml) for a machine-readable description (OpenAPI 3
 
 Imrpoved Caching Data  
 More Services  
-Alternate frontend css
+Alternate frontend css  
 
 ### Limitations  
 
-The free version of the API I'm using only shows a limited number of competitions, so domestic cup games won't be displayed.
+The free version of the sports API I'm using only shows a limited number of competitions, so domestic cup games won't be displayed.  
+Stock data from the free API tier is heavily rate limited, so the cache means it will often be somewhat out of date.  
