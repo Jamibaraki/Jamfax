@@ -75,18 +75,22 @@ node server.js
 ```
 The node server creates endpoints /matches  and /weather
 
-The main.js file calls this to get the games and weather. The default URLs for the Node service are: http://localhost:3000/matches and http://localhost:3000/weather  
-These are currently hardcoded in main.js as the values of sports_url and weather_node   
+The main.js file calls this to get the games and weather. The default URLs for the Node service are:  
+	  http://localhost:3000/stocks  
+	  http://localhost:3000/matches  
+	  http://localhost:3000/weather  
+
+These are currently hardcoded in main.js as the values of stocks_url, sports_url and weather_url   
 You'll need to change them if your Node setup uses a different location.  
 You could run this on a service like Vercel, or AWS instead if you have access to those.  
 
 ### Using the actual dashboard  
 
-Open index.html in your browser  
+Once the Node backend is running, just open index.html in your browser.  
 
 ### Security  
 
-This is a prototype and not suitable for production / public deployment. Values in config.js are visible to anyone viewing the site.  
+This project is designed for personal use and not suitable for production / public deployment.  
 
 ### Screenshot
 
@@ -116,6 +120,7 @@ See [`openapi.yaml`](openapi.yaml) for a machine-readable description (OpenAPI 3
 Imrpoved Caching Data  
 More Services  
 Alternate frontend css  
+Set up live demo version  
 
 ### Limitations  
 
