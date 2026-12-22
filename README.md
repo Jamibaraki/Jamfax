@@ -2,17 +2,18 @@
 
 News and information sites are increasingly unreliable, messy and slow.  
 
-The aim of this project is to create a dashboard that automatically checks various information sources and presents all the info I want in one place without ads, junk and with minimal lag.  
+The aim of this project is to create a dashboard that automatically checks various information sources and presents all the info I want in one place without ads, junk and with minimal latency.  
 
-The goal is a compact, at-a-glance design that minimizes the need for scrolling.
+The goal is a compact, at-a-glance design.
 
-The current version shows local weather and football fixtures.  
+The current version shows local weather, stocks and football (soccer!) fixtures.  
+⚽📈🌤️
 
 ### Requirements  
 
-Runs in the browser  
-Needs API keys from supporting services  
-Requires setting up a Node service  
+Runs in the browser.  
+Needs API keys from supporting services.  
+Requires setting up a Node backend.  
 
 ### Architecture
 
@@ -22,7 +23,7 @@ Uses a Node backend to query external service APIs, then present that data via e
 
 Sign up and get API keys from your required services.  
 
-Currently works with:  
+Currently uses:  
 weatherapi.com  
 football-data.org  
 finnhub.io  
@@ -49,6 +50,7 @@ npm install express cors
 ```
 
 In the Node folder:  
+
 Rename **config.example.js** to **config.js**  
 Replace the values in **config.js**:  
 
@@ -73,7 +75,7 @@ Run server.js with:
 ```
 node server.js  
 ```
-The node server creates endpoints /matches  and /weather
+The node server creates endpoints /stocks /matches and /weather
 
 The main.js file calls this to get the games and weather. The default URLs for the Node service are:  
 	  http://localhost:3000/stocks  
